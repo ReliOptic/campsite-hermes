@@ -1,0 +1,36 @@
+name: campsite-platform
+label: Campsite
+kind: platform
+version: 1.1.0
+requires_hermes: ">=0.22.5"
+description: >
+  Campsite gateway for Hermes Agent. The person talks to their Hermes in a
+  Campsite camp's thread on their phone; Hermes answers there, and the pages
+  it makes (HTML) arrive in the same camp as Vistas that play full screen.
+  Connect in `hermes gateway setup`: the terminal shows a QR, the phone
+  approves, nothing is typed. Outbound only: the adapter asks Campsite for new
+  words (long poll) and posts its answers, so nothing has to reach the machine
+  Hermes runs on. Only httpx (already a Hermes dependency).
+author: Campsite
+requires_env:
+  - name: CAMPSITE_TOKEN
+    description: "The camp's token (cs_...). Set by `hermes gateway setup` once the phone approves the QR."
+    prompt: "Campsite token"
+    password: true
+optional_env:
+  - name: CAMPSITE_URL
+    description: "Campsite address (default https://campsite.ing; ops.campsite.ing for the operations room)"
+    prompt: "Campsite address"
+    password: false
+  - name: CAMPSITE_HOME_CHANNEL
+    description: "The camp that cron jobs deliver to (set by setup)"
+    prompt: "Home camp id (or empty)"
+    password: false
+  - name: CAMPSITE_ALLOWED_USERS
+    description: "Allowlist (owner, ops). The token already limits the thread to its camp's owner."
+    prompt: "Allowed senders (comma-separated)"
+    password: false
+  - name: CAMPSITE_ALLOW_ALL_USERS
+    description: "Answer every message in the camp (the installer sets true: only the camp's owner can write there)"
+    prompt: "Allow all senders in the camp? (true/false)"
+    password: false

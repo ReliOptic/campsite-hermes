@@ -1,0 +1,29 @@
+# The check Hermes's plugin catalog runs at admission (plugin-catalog/README.md), against Hermes's newest main.
+name: validate
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+      - uses: astral-sh/setup-uv@v6
+      - name: Hermes
+        run: |
+          git clone --depth 1 https://github.com/NousResearch/hermes-agent hermes
+          uv venv -p 3.14 .venv
+          . .venv/bin/activate
+          uv pip install -e ./hermes
+      - name: hermes plugins validate
+        env:
+          HERMES_HOME: ${{ runner.temp }}/hermes-home
+        run: |
+          . .venv/bin/activate
+          hermes plugins validate plugin --install-deps
