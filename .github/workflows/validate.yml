@@ -18,10 +18,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Hermes (newest release)
         run: |
-          tag=$(git ls-remote --tags --refs https://github.com/NousResearch/hermes-agent 'v*' | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          tag=$(git ls-remote --tags --refs https://github.com/NousResearch/hermes-agent 'v*' | sed 's#.*refs/tags/##' | grep -E '^v[0-9]{1,3}\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
           echo "Hermes $tag"
           git clone --depth 1 --branch "$tag" https://github.com/NousResearch/hermes-agent hermes
-          (cd hermes && uv sync --frozen --no-dev -p 3.14)
+          (cd hermes && uv sync --frozen --no-dev)
       - name: hermes plugins validate
         env:
           HERMES_HOME: ${{ runner.temp }}/hermes-home
