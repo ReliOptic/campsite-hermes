@@ -1,4 +1,5 @@
-# The check Hermes's plugin catalog runs at admission (plugin-catalog/README.md), against Hermes's newest main.
+# The check Hermes's plugin catalog runs at admission (plugin-catalog/README.md), against Hermes's newest release,
+# installed from its own lockfile as Hermes installs itself.
 name: validate
 on:
   push:
@@ -15,15 +16,13 @@ jobs:
         with:
           path: plugin
       - uses: astral-sh/setup-uv@v6
-      - name: Hermes
+      - name: Hermes (newest release)
         run: |
-          git clone --depth 1 https://github.com/NousResearch/hermes-agent hermes
-          uv venv -p 3.14 .venv
-          . .venv/bin/activate
-          uv pip install -e ./hermes
+          tag=$(git ls-remote --tags --refs https://github.com/NousResearch/hermes-agent 'v*' | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          echo "Hermes $tag"
+          git clone --depth 1 --branch "$tag" https://github.com/NousResearch/hermes-agent hermes
+          (cd hermes && uv sync --frozen --no-dev -p 3.14)
       - name: hermes plugins validate
         env:
           HERMES_HOME: ${{ runner.temp }}/hermes-home
-        run: |
-          . .venv/bin/activate
-          hermes plugins validate plugin --install-deps
+        run: hermes/.venv/bin/hermes plugins validate plugin --install-deps
