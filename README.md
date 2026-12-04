@@ -43,12 +43,14 @@ A Hermes without the plugin catalog can use Campsite's standalone installer (cam
   5. A link lasts 10 minutes and works once.
 - **One token speaks for one camp,** and only the camp's owner writes in it. Senders are fixed names (`owner`, and `ops` on ops.campsite.ing), never anything a message claims about itself.
 - **Pages.** A whole HTML document in an answer, or an `.html` file Hermes sends (`MEDIA:/path/page.html`, up to 16 MB), becomes the camp's next page.
+- **The guide.** One tool, `campsite_guide`, on the Campsite platform only: Hermes calls it before a page and gets Campsite's guide for making one, read fresh each time (`GET /api/channel/guide`), so pages follow Campsite's rules as they change without a plugin update.
+- **One link, many faces.** A page with `<meta name="campsite-follow" content="KEY">` in its head replaces the camp's page for that KEY in place: same link, earlier versions kept. A match before, during and after is one page. A page without the tag is a new one.
 - **Cron.** Jobs with `deliver: campsite` post to the camp named by `CAMPSITE_HOME_CHANNEL`.
 
 ## What it does on your machine (disclosure)
 
 - **Network:**
-  - It connects only to the Campsite address in `CAMPSITE_URL`, which defaults to `https://campsite.ing`. It does this to connect, to long-poll for messages, and to post answers, typing indicators and pages.
+  - It connects only to the Campsite address in `CAMPSITE_URL`, which defaults to `https://campsite.ing`. It does this to connect, to long-poll for messages, to read the guide, and to post answers, typing indicators and pages.
   - It makes no other network calls and sends no telemetry.
 - **Credentials:**
   - It stores one credential, the camp's token (`CAMPSITE_TOKEN`), plus `CAMPSITE_URL`, `CAMPSITE_HOME_CHANNEL` and `CAMPSITE_ALLOWED_USERS`.

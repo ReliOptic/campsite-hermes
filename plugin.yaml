@@ -1,7 +1,7 @@
 name: campsite-platform
 label: Campsite
 kind: platform
-version: 1.1.1
+version: 1.2.0
 requires_hermes: ">=0.22.5"
 description: >
   Campsite gateway for Hermes Agent. The person talks to their Hermes in a
@@ -12,6 +12,8 @@ description: >
   words (long poll) and posts its answers, so nothing has to reach the machine
   Hermes runs on. Only httpx (already a Hermes dependency).
 author: Campsite
+provides_tools:
+  - campsite_guide
 requires_env:
   - name: CAMPSITE_TOKEN
     description: "The camp's token (cs_...). Set by `hermes gateway setup` once the phone approves the QR."

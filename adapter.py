@@ -67,7 +67,7 @@ def _token(extra: dict) -> str:
 
 
 def _headers(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}", "User-Agent": "campsite-hermes/1.1"}
+    return {"Authorization": f"Bearer {token}", "User-Agent": "campsite-hermes/1.2"}
 
 
 def page_of(content: str) -> Optional[str]:
@@ -362,12 +362,38 @@ async def _standalone_send(pconfig, chat_id: str, message: str, *, thread_id: Op
 HINT = (
     "You are talking with the person in their Campsite camp, on their phone. Answer in plain short text. "
     "Campsite plays HTML pages full screen: when something is better seen than read (a chart, a timeline, a "
-    "status board, a game), write one complete self-contained HTML page (inline CSS and JS, phone portrait first) "
-    "to a file and send it with MEDIA:/path/to/page.html, or answer with the whole page alone. It arrives in the camp "
-    "as a Vista. Never put a key or a secret in a page. Messages that start with [ops] come from the operations room, "
-    "not from the person: look into them, and answer only when you found something the owner should know; otherwise "
-    "answer exactly NO_REPLY."
+    "status board, a game), make one complete self-contained HTML page (inline CSS and JS, phone portrait first) "
+    "and send it with MEDIA:/path/to/page.html, or answer with the whole page alone. It arrives in the camp as a "
+    "Vista. Before each page, call the campsite_guide tool and follow it: it is how pages are made for Campsite, and "
+    "how to keep re-arranging one page at the same link. Never put a key or a secret in a page. Messages that start "
+    "with [ops] come from the operations room, not from the person: look into them, and answer only when you found "
+    "something the owner should know; otherwise answer exactly NO_REPLY."
 )
+
+
+def campsite_guide(args: dict | None = None, **_kw) -> str:
+    """The tool: Campsite's guide for making pages, read fresh each time (it changes without a plugin update)."""
+    token = (_get_scoped_secret("CAMPSITE_TOKEN", "") or "").strip()
+    base = (_get_scoped_secret("CAMPSITE_URL", "") or DEFAULT_URL).rstrip("/")
+    if not _TOKEN.match(token):
+        return "Campsite is not connected: run hermes gateway setup and pick Campsite."
+    if not is_safe_origin(base):
+        return "CAMPSITE_URL must be https:// (plain http only to localhost)."
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            r = client.get(f"{base}/api/channel/guide", headers=_headers(token))
+        if r.status_code >= 300:
+            return f"Campsite HTTP {r.status_code}: the guide could not be read."
+        return str(r.json().get("text") or "")
+    except Exception as e:
+        return f"Campsite guide unavailable: {e}"
+
+
+GUIDE_SCHEMA = {
+    "name": "campsite_guide",
+    "description": "Campsite's guide for making a page (a Vista) for the person's camp. Call it before each page you make for Campsite.",
+    "parameters": {"type": "object", "properties": {}},
+}
 
 
 def interactive_setup() -> None:
@@ -415,3 +441,8 @@ def register(ctx) -> None:
     except Exception:
         pass
     ctx.register_platform(**fields)
+    # One tool, only where Campsite is the platform: the guide, so pages follow Campsite's rules as they change.
+    if hasattr(ctx, "register_tool"):
+        ctx.register_tool(name="campsite_guide", toolset="campsite", schema=GUIDE_SCHEMA, handler=campsite_guide,
+                          check_fn=check_requirements, description=GUIDE_SCHEMA["description"], emoji="⛺",
+                          default_platforms=("campsite",))
