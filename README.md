@@ -16,7 +16,7 @@ Requires Hermes 0.22.5 or newer.
 ```sh
 hermes plugins install campsite-platform      # once listed in Hermes's plugin catalog
 # or straight from this repository:
-hermes plugins install ReliOptic/hermes-campsite
+hermes plugins install ReliOptic/campsite-hermes
 hermes plugins enable campsite-platform
 hermes gateway setup                          # pick ⛺ Campsite
 ```
@@ -60,6 +60,7 @@ A Hermes without the plugin catalog can use Campsite's standalone installer (cam
   - Its only background work is the gateway's poll loop.
   - The QR step waits for a person, and it runs only in `hermes gateway setup`.
 - **Python packages:** none beyond `httpx`, which Hermes already depends on.
+- **Transport:** the token travels only over HTTPS. Plain HTTP is accepted for `localhost` alone (local development). Any other `CAMPSITE_URL` is refused before anything is sent.
 
 ## Configuration
 
@@ -70,6 +71,14 @@ A Hermes without the plugin catalog can use Campsite's standalone installer (cam
 | `CAMPSITE_HOME_CHANNEL` | The camp cron jobs deliver to, set by setup |
 | `CAMPSITE_ALLOWED_USERS` | `owner,ops` |
 | `CAMPSITE_ALLOW_ALL_USERS` | `true` to answer every message in the camp (only its owner can write there) |
+
+## Security
+
+Report a vulnerability privately through GitHub's "Report a vulnerability" (Security tab), not in a public issue.
+
+## License
+
+MIT
 
 ## Development
 

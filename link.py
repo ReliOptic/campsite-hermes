@@ -13,6 +13,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 ORIGIN = "__CAMPSITE_ORIGIN__"  # the host that served this file; see origin()
 LIGHT = "\033[97;40m"  # white on black whatever the terminal's theme: a QR reads dark on light
@@ -22,14 +23,28 @@ GREEN = "\033[32m"
 RESET = "\033[0m"
 
 
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def is_safe_origin(url):
+    """The token may travel only over HTTPS, or plain HTTP to this machine itself (local development)."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    if parts.username or parts.password or parts.query or parts.fragment or not parts.hostname:
+        return False
+    return parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS)
+
+
 def origin(given=None):
     url = (given or ORIGIN).strip().rstrip("/")
-    return url if url.startswith("https://") or url.startswith("http://localhost") or url.startswith("http://127.") else "https://campsite.ing"
+    return url if is_safe_origin(url) else "https://campsite.ing"
 
 
 def _post(url, data, timeout=30):
     req = urllib.request.Request(url, data=json.dumps(data).encode(), method="POST",
-                                 headers={"content-type": "application/json", "user-agent": "hermes-campsite"})
+                                 headers={"content-type": "application/json", "user-agent": "campsite-hermes"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, json.loads(r.read() or b"{}")

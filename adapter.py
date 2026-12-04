@@ -36,6 +36,7 @@ from gateway.config import Platform, PlatformConfig
 from gateway.platforms.base import BasePlatformAdapter, SendResult
 from gateway.platforms.event import MessageEvent, MessageType
 from gateway.platforms.helpers import MessageDeduplicator
+from .link import is_safe_origin
 from gateway.platforms._shared import (
     extra_or_secret as _extra_or_secret, get_scoped_secret as _get_scoped_secret,
     seed_extra_from_env as _seed_extra_from_env, send_error,
@@ -66,7 +67,7 @@ def _token(extra: dict) -> str:
 
 
 def _headers(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}", "User-Agent": "hermes-campsite/1.0"}
+    return {"Authorization": f"Bearer {token}", "User-Agent": "campsite-hermes/1.1"}
 
 
 def page_of(content: str) -> Optional[str]:
@@ -135,9 +136,12 @@ class CampsiteAdapter(BasePlatformAdapter):
             self._set_fatal_error("httpx_missing", "httpx is not installed", retryable=False)
             return False
         if not _TOKEN.match(self._token):
-            self._set_fatal_error("config_missing", "CAMPSITE_TOKEN is not set (run the installer with a code from Campsite)", retryable=False)
+            self._set_fatal_error("config_missing", "CAMPSITE_TOKEN is not set: run hermes gateway setup and pick Campsite", retryable=False)
             return False
-        if not self._acquire_platform_lock("campsite", self._token[-8:], f"Campsite camp at {self._base}"):
+        if not is_safe_origin(self._base):
+            self._set_fatal_error("config_insecure", "CAMPSITE_URL must be https:// (plain http only to localhost): the token would travel in the clear", retryable=False)
+            return False
+        if not self._acquire_platform_lock("campsite", self._token, f"Campsite camp at {self._base}"):
             return False
         self._http = httpx.AsyncClient(timeout=httpx.Timeout(connect=15.0, read=WAIT_SECONDS + 20.0, write=30.0, pool=15.0))
         try:
@@ -145,7 +149,7 @@ class CampsiteAdapter(BasePlatformAdapter):
             if me.status_code == 401:
                 await self._close_http()
                 self._release_platform_lock()
-                self._set_fatal_error("campsite_unauthorized", "Campsite refused the token: make a new code in the camp and run the installer again", retryable=False)
+                self._set_fatal_error("campsite_unauthorized", "Campsite refused the token: run hermes gateway setup and pick Campsite to connect again", retryable=False)
                 return False
             me.raise_for_status()
             info = me.json()
@@ -337,6 +341,8 @@ async def _standalone_send(pconfig, chat_id: str, message: str, *, thread_id: Op
     if not _TOKEN.match(token):
         return send_error("Campsite standalone send: CAMPSITE_TOKEN not configured", nothing_sent=True)
     base = _url(extra)
+    if not is_safe_origin(base):
+        return send_error("Campsite standalone send: CAMPSITE_URL must be https:// (plain http only to localhost)", nothing_sent=True)
     page = page_of(message)
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:

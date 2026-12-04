@@ -1,7 +1,7 @@
 name: campsite-platform
 label: Campsite
 kind: platform
-version: 1.1.0
+version: 1.1.1
 requires_hermes: ">=0.22.5"
 description: >
   Campsite gateway for Hermes Agent. The person talks to their Hermes in a
