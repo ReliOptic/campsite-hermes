@@ -54,6 +54,27 @@ _HTML_FENCE = re.compile(r"^\s*```html\s*\n(.*?)\n```\s*$", re.IGNORECASE | re.D
 _TOKEN = re.compile(r"^cs_[A-Za-z0-9_-]{20,64}$")
 
 
+
+# Hermes's own status lines (a skill saved, a restart, a background job) are not the conversation.
+# Newer gateways flag them in metadata; the patterns cover gateways from before the flag.
+_NOTICES = (
+    re.compile(r"^\s*💾\s*Self-improvement review:", re.IGNORECASE),
+    re.compile(r"^\s*💾\s+Skill\s+['\"].+?['\"]\s+(?:created|updated|improved|patched)", re.IGNORECASE),
+    re.compile(r"^\s*📬\s*No home channel", re.IGNORECASE),
+    re.compile(r"^\s*⏳\s+Working\s+—\s+\d+\s+min", re.IGNORECASE),
+    re.compile(r"^\s*\[Background process\s+\S+\s+", re.IGNORECASE),
+    re.compile(r"^\s*(?:✅|❌)\s+Hermes update\s+", re.IGNORECASE),
+    re.compile(r"^\s*♻️?\s+Gateway\s+(?:restarted|online)", re.IGNORECASE),
+)
+
+
+def is_notice(content: str, metadata: Optional[dict[str, Any]] = None) -> bool:
+    """True for a gateway status line, which the camp's thread does not show."""
+    if metadata and (metadata.get("non_conversational") or metadata.get("non_conversational_history")):
+        return True
+    return any(p.match(content or "") for p in _NOTICES)
+
+
 class _Fatal(Exception):
     """The token was refused: retrying cannot help."""
 
@@ -67,7 +88,7 @@ def _token(extra: dict) -> str:
 
 
 def _headers(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}", "User-Agent": "campsite-hermes/1.2"}
+    return {"Authorization": f"Bearer {token}", "User-Agent": "campsite-hermes/1.2.1"}
 
 
 def page_of(content: str) -> Optional[str]:
@@ -273,6 +294,8 @@ class CampsiteAdapter(BasePlatformAdapter):
 
     async def send(self, chat_id: str, content: str, reply_to: Optional[str] = None,
                    metadata: Optional[dict[str, Any]] = None) -> SendResult:
+        if is_notice(content, metadata):
+            return SendResult(success=True, message_id=uuid.uuid4().hex)
         try:
             page = page_of(content)
             if page is not None:
