@@ -65,6 +65,7 @@ _NOTICES = (
     re.compile(r"^\s*\[Background process\s+\S+\s+", re.IGNORECASE),
     re.compile(r"^\s*(?:✅|❌)\s+Hermes update\s+", re.IGNORECASE),
     re.compile(r"^\s*♻️?\s+Gateway\s+(?:restarted|online)", re.IGNORECASE),
+    re.compile(r"^\s*⚠️?\s+Hermes is (?:shutting down|restarting)", re.IGNORECASE),
 )
 
 
